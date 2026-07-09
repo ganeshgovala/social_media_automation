@@ -1,220 +1,205 @@
-# 🤖 Social Media Automation
+# Social Media Automation
 
-An intelligent AI-powered automation tool that automates content creation and publishing for LinkedIn. The system fetches trending topics, evaluates their relevance to your business, generates engaging posts using AI, and manages the entire workflow from drafts to publication.
+An AI-powered automation tool that fetches trending topics, generates engaging LinkedIn posts, and manages the full pipeline from drafts to publication — with a React dashboard and FastAPI backend.
 
 ## Features
 
-- **🔍 Trend Fetching**: Automatically fetches trending topics from multiple sources (TechCrunch RSS, Google Trends)
-- **🧠 AI Content Generation**: Uses AI (Nvidia Nemotron model via OpenRouter) to generate relevant LinkedIn posts
-- **📊 Relevance Evaluation**: Intelligently evaluates how trending topics connect to your core business
-- **💼 LinkedIn Integration**: Direct publishing to LinkedIn with OAuth2 authentication
-- **📋 Draft Management**: Review, edit, and approve AI-generated content before publishing
-- **📅 Scheduling**: Automatically schedule posts for publication
-- **🗂️ Database Tracking**: Keep complete history of drafts, scheduled, and published posts
-- **⚙️ Account Management**: Manage multiple LinkedIn accounts
-- **🔄 Background Jobs**: Automated scheduled jobs to continuously generate fresh content
+- **Trend Fetching**: Fetches trending topics from TechCrunch RSS and Google Trends
+- **AI Content Generation**: Generates LinkedIn posts via OpenRouter (Nvidia Nemotron-Super-120B)
+- **Relevance Evaluation**: Scores how well each trend connects to your core business
+- **LinkedIn Integration**: OAuth2-based publishing to LinkedIn
+- **Draft Management**: Review, edit, approve, and schedule drafts from the React dashboard
+- **Content Intelligence**: Hook analysis, CTA performance, engagement insights
+- **Creatives**: AI-generated visual variants (headline, caption, CTA, image) per post
+- **Analytics**: Engagement trends, top posts, weekly reports, strategy playbook
+- **Background Worker**: Scheduled jobs to continuously generate fresh content
 
 ## Project Structure
 
 ```
 social_media_automation/
-├── app.py                          # Main Streamlit application
+├── api/                            # FastAPI backend
+│   ├── main.py                     # App factory, CORS, routers
+│   ├── deps.py                     # DB session dependency
+│   ├── schemas.py                  # Pydantic request/response models
+│   └── routers/
+│       ├── dashboard.py            # KPIs and status summary
+│       ├── posts.py                # CRUD, schedule, publish
+│       ├── generate.py             # Content generation
+│       ├── analytics.py            # Engagement analytics
+│       ├── accounts.py             # LinkedIn OAuth and account management
+│       ├── creatives.py            # Visual creative variants
+│       ├── intelligence.py         # Content intelligence insights
+│       ├── reports.py              # Weekly reports
+│       ├── strategy.py             # Strategy playbook
+│       └── profile.py              # Model selection and settings
+├── frontend/                       # React SPA (Vite + TypeScript)
+│   ├── src/
+│   │   ├── App.tsx                 # Routes
+│   │   ├── pages/                  # 12 route pages
+│   │   ├── components/             # Layout, shared UI
+│   │   └── lib/                    # Axios client, React Query setup
+│   ├── vite.config.ts              # Proxies /api, /creatives, /health → :8001
+│   └── package.json
+├── src/                            # Shared Python services
+│   ├── worker.py                   # APScheduler background jobs
+│   ├── ai/                         # AI generation, critic, context builder
+│   ├── database/                   # SQLAlchemy models and session
+│   ├── publisher/                  # LinkedIn API client
+│   └── trends/                     # Trend fetching
+├── api.py                          # Flask app — Privacy Policy / Terms / Data Deletion pages
 ├── requirements.txt                # Python dependencies
-├── .env                           # Environment variables (create this)
-└── src/
-    ├── worker.py                  # Background scheduler and job definitions
-    ├── ai/
-    │   └── generator.py           # AI content generation and evaluation
-    ├── database/
-    │   ├── db.py                  # Database configuration
-    │   └── models.py              # SQLAlchemy data models
-    ├── publisher/
-    │   ├── linkedin.py            # LinkedIn API client
-    │   └── linkedin_auth.py       # LinkedIn OAuth2 authentication
-    └── trends/
-        └── fetcher.py             # Trend fetching from various sources
+└── .env                            # Environment variables (create this)
 ```
 
 ## Prerequisites
 
-- Python 3.8+
+- Python 3.10+
+- Node.js 18+
 - LinkedIn Developer Account
-- OpenRouter API Key (for AI content generation)
-- `.env` file with required credentials
+- OpenRouter API Key
 
 ## Installation
 
-1. **Clone the repository** (if applicable):
-   ```bash
-   cd social_media_automation
-   ```
+### 1. Python backend
 
-2. **Create a Python virtual environment** (recommended):
-   ```bash
-   python -m venv venv
-   source venv\Scripts\activate  # On Windows
-   # OR
-   source venv/bin/activate      # On macOS/Linux
-   ```
+```bash
+python -m venv venv
+# Windows
+venv\Scripts\activate
+# macOS / Linux
+source venv/bin/activate
 
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+pip install -r requirements.txt
+```
 
-4. **Create a `.env` file** in the project root with the following variables:
-   ```env
-   # OpenRouter API Key (get from https://openrouter.ai)
-   OPENROUTER_API_KEY=your_openrouter_api_key_here
+### 2. React frontend
 
-   # LinkedIn OAuth Credentials
-   LINKEDIN_CLIENT_ID=your_linkedin_client_id
-   LINKEDIN_CLIENT_SECRET=your_linkedin_client_secret
-   LINKEDIN_REDIRECT_URI=http://localhost:8501/callback
+```bash
+cd frontend
+npm install
+```
 
-   # Database (optional, defaults to SQLite)
-   DATABASE_URL=sqlite:///./social_media.db
-   ```
+### 3. Environment variables
 
-## Setup Instructions
+Create a `.env` file in the project root:
 
-### 1. LinkedIn Developer Setup
+```env
+# OpenRouter (https://openrouter.ai)
+OPENROUTER_API_KEY=your_openrouter_api_key
 
-1. Go to [LinkedIn Developers](https://www.linkedin.com/developers/apps)
-2. Create a new app
-3. Request access to LinkedIn Sign In and Share on LinkedIn products
-4. Get your `Client ID` and `Client Secret`
-5. Set Authorized redirect URLs to `http://localhost:8501/callback`
+# LinkedIn OAuth
+LINKEDIN_CLIENT_ID=your_linkedin_client_id
+LINKEDIN_CLIENT_SECRET=your_linkedin_client_secret
+LINKEDIN_REDIRECT_URI=http://localhost:8001/api/accounts/linkedin/callback
+FRONTEND_URL=http://localhost:5173
 
-### 2. OpenRouter API Setup
-
-1. Visit [OpenRouter.ai](https://openrouter.ai)
-2. Sign up and get your API key
-3. Add it to your `.env` file
-
-### 3. Database Initialization
-
-The database will be automatically created on first run. It includes tables for:
-- `posts` - Stores all generated, scheduled, and published posts
-- `accounts` - Stores connected LinkedIn accounts
+# Database (defaults to SQLite)
+DATABASE_URL=sqlite:///./social_automation.db
+```
 
 ## Running the Application
 
-### Option 1: Streamlit Dashboard (Interactive)
+Open three terminals from the project root:
 
 ```bash
-streamlit run app.py
+# Terminal 1 — FastAPI backend (http://localhost:8001, docs at /docs)
+uvicorn api.main:app --reload --port 8001
+
+# Terminal 2 — React frontend (http://localhost:5173)
+cd frontend && npm run dev
+
+# Terminal 3 — Background worker (auto-generates content on schedule)
+python -m src.worker
 ```
 
-The dashboard will open at `http://localhost:8501` and provides:
-- **✍️ Drafts Pipeline**: View AI-generated drafts, manually fetch trends, and generate content
-- **📅 Scheduled & History**: See scheduled posts and publishing history
-- **⚙️ Accounts**: Manage connected LinkedIn accounts
+The Vite dev server proxies all `/api`, `/creatives`, and `/health` requests to the FastAPI backend on port 8001.
 
-### Option 2: Background Worker (Automated)
-
-Run the background scheduler to automatically generate and manage content:
+To also serve the legal pages (Privacy Policy, Terms, Data Deletion):
 
 ```bash
-python src/worker.py
+python api.py
 ```
 
-The worker will:
-- Run scheduled jobs to fetch trends periodically
-- Generate content drafts automatically
-- Manage post scheduling and publishing
+## LinkedIn Developer Setup
+
+1. Go to [LinkedIn Developers](https://www.linkedin.com/developers/apps) and create an app
+2. Request **Sign In with LinkedIn** and **Share on LinkedIn** product access
+3. Add `http://localhost:8001/api/accounts/linkedin/callback` as an authorized redirect URL
+4. Copy your Client ID and Client Secret into `.env`
+
+The OAuth flow: React Accounts page → "Connect LinkedIn" → LinkedIn consent → `/api/accounts/linkedin/callback` (exchanges code, saves tokens) → redirects to `/accounts?connected=1`.
 
 ## Workflow
 
-### Manual Workflow (via Dashboard)
+### Manual (via React dashboard)
 
-1. Open the Streamlit app
-2. Go to **"✍️ Drafts Pipeline"** tab
-3. Click **"Fetch Trends and Generate Drafts"**
-4. Review generated post drafts
-5. Edit content if needed
-6. Approve to add to scheduled queue
-7. Posts are published at scheduled times
+1. Open `http://localhost:5173`
+2. Go to **Generate** — enter a topic (or fetch trends) and generate a draft
+3. Review the draft in **Drafts**, edit if needed, then approve
+4. The post moves to the schedule queue and publishes at the configured time
 
-### Automated Workflow (via Background Worker)
+### Automated (background worker)
 
-1. Start the background worker (`python src/worker.py`)
-2. The worker automatically:
-   - Fetches trending topics at scheduled intervals
-   - Evaluates relevance to your business
-   - Generates LinkedIn post drafts
-   - Stores them in the database for review
+1. Start `python -m src.worker`
+2. The worker fetches trending topics, evaluates their relevance, and creates drafts automatically
+3. Review drafts in the React dashboard and approve for publishing
 
-## Configuration
+## API Reference
 
-### Customize Core Service
-Edit the `core_service` parameter in `src/ai/generator.py` to match your business:
-```python
-evaluate_trend_relevance(trend_title, core_service="Your Core Service")
+Interactive docs are available at `http://localhost:8001/docs` when the backend is running.
+
+Key endpoint groups:
+
+| Prefix | Purpose |
+|--------|---------|
+| `GET /api/dashboard` | KPIs, recent drafts, publishing activity |
+| `GET/POST /api/posts` | List, edit, schedule, publish posts |
+| `POST /api/generate` | Generate a new draft |
+| `GET /api/analytics/*` | Engagement trends and top posts |
+| `GET/POST /api/accounts/*` | LinkedIn OAuth and account CRUD |
+| `GET/POST /api/creatives/*` | Visual creative variants |
+| `GET /api/intelligence` | Hook and CTA performance insights |
+| `GET/POST /api/reports` | Weekly reports |
+| `GET/POST /api/strategy` | Strategy playbook |
+| `GET/PUT /api/profile` | Model and settings management |
+
+## Running Tests
+
+```bash
+python -m pytest tests/ -v
 ```
-
-### Adjust Trend Evaluation
-Modify the AI prompt in `src/ai/generator.py` to change how trends are evaluated for relevance.
-
-### Schedule Jobs
-Edit the scheduler setup in `src/worker.py` to adjust how frequently trends are fetched and content is generated.
 
 ## Database Models
 
-### Post
-- `id`: Unique identifier
-- `topic`: Trending topic being discussed
-- `platform`: Social media platform (default: LinkedIn)
-- `content`: The generated post content
-- `status`: DRAFT, APPROVED, PUBLISHED, REJECTED, or FAILED
-- `created_at`: When the draft was created
-- `scheduled_time`: When the post should be published
-- `published_time`: When the post was actually published
-- `external_url`: Link to the published post
-- `error_message`: Any errors during publishing
+The SQLite database is created automatically on first run.
 
-### Account
-- `id`: Unique identifier
-- Stores LinkedIn account credentials and OAuth tokens
+**Post** — `id`, `topic`, `platform`, `content`, `status` (DRAFT / APPROVED / PUBLISHED / REJECTED / FAILED), `created_at`, `scheduled_time`, `published_time`, `external_url`, `error_message`, `creative_path`
+
+**Account** — LinkedIn account credentials and OAuth tokens
+
+## Technologies
+
+| Layer | Stack |
+|-------|-------|
+| Frontend | React 19, TypeScript, Vite, TailwindCSS, React Query, Recharts |
+| Backend | FastAPI, SQLAlchemy, Pydantic |
+| AI | OpenRouter → Nvidia Nemotron-Super-120B |
+| Publishing | LinkedIn Graph API (OAuth2) |
+| Trends | PyTrends, TechCrunch RSS |
+| Scheduling | APScheduler |
+| Database | SQLite (configurable via DATABASE_URL) |
 
 ## Troubleshooting
 
-### Posts not generating
-- Check that `OPENROUTER_API_KEY` is correctly set in `.env`
-- Verify internet connection
-- Check logs for API errors
+**Drafts not generating** — Check `OPENROUTER_API_KEY` in `.env` and verify internet access.
 
-### LinkedIn publishing fails
-- Ensure LinkedIn OAuth credentials are correct
-- Verify the token hasn't expired
-- Check that your LinkedIn app has the right permissions
+**LinkedIn publishing fails** — Ensure OAuth tokens are fresh and your LinkedIn app has Share on LinkedIn permission.
 
-### Database errors
-- Ensure you have write permissions in the project directory
-- Try deleting `social_media.db` to reset the database
-- Check that SQLAlchemy is properly installed
+**Database errors** — Delete `social_automation.db` to reset; it is recreated on next startup.
 
-### Streamlit connection issues
-- Make sure port 8501 is not in use
-- Try: `streamlit run app.py --server.port 8502`
-
-## Technologies Used
-
-- **Framework**: Streamlit (UI), SQLAlchemy (ORM)
-- **AI**: OpenAI client → OpenRouter (Nvidia Nemotron-3-Super-120B)
-- **API Integration**: LinkedIn Graph API, PyTrends, TechCrunch RSS
-- **Scheduling**: APScheduler
-- **Database**: SQLite (default)
-- **Authentication**: OAuth2 (LinkedIn)
+**CORS errors in browser** — Confirm the FastAPI server is running on port 8001 and `FRONTEND_URL` matches your dev server URL.
 
 ## License
 
 [Add your license here]
-
-## Contributing
-
-[Add contribution guidelines here]
-
-## Support
-
-For issues or questions, please create an issue or contact the development team.

@@ -456,4 +456,5 @@ if __name__ == '__main__':
     print("Visit http://localhost:5000/api/legal for full documentation")
     print("=" * 60)
     
-    app.run(debug=True, port=5000)
+    # Debug mode only when explicitly requested; never in production.
+    app.run(debug=os.getenv("FLASK_DEBUG", "0") == "1", port=int(os.getenv("FLASK_PORT", "5000")))
